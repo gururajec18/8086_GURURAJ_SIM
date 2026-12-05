@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>8086 Microprocessor Simulator | Gururaj Surampalli</title>
+<style>
+:root{--bg:#f3f6fb;--card:#fff;--ink:#182338;--muted:#64748b;--line:#dce4ef;--accent:#3156d3;--accent2:#eaf0ff;--green:#087a50;--red:#b42318;--shadow:0 5px 18px rgba(28,48,85,.07)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
+header{background:linear-gradient(120deg,#14264b,#3156d3);color:white;padding:25px 20px}
+.wrap{max-width:1180px;margin:auto;padding:0 16px}
+header h1{margin:0;font-size:clamp(23px,4vw,34px)}header p{margin:6px 0 0;color:#dbe5ff}
+.credit{font-weight:700;color:#fff;margin-top:12px;font-size:14px}
+main{padding:20px 0 36px}.layout{display:grid;grid-template-columns:1.05fr .95fr;gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:13px;padding:16px;box-shadow:var(--shadow);min-width:0}
+.card h2{font-size:17px;margin:0 0 12px}.sub{font-size:12px;color:var(--muted)}
+textarea,input,select{font:14px ui-monospace,SFMono-Regular,Consolas,monospace;color:var(--ink);background:#fbfcff;border:1px solid var(--line);border-radius:8px;padding:10px;width:100%}
+textarea{min-height:210px;resize:vertical;line-height:1.55;tab-size:2}
+.controls{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+button{border:1px solid var(--line);background:white;color:var(--ink);border-radius:8px;padding:9px 13px;font-weight:650;cursor:pointer}
+button:hover{border-color:var(--accent);color:var(--accent)}button.primary{background:var(--accent);border-color:var(--accent);color:white}button:disabled{opacity:.45;cursor:not-allowed}
+.status{margin-top:12px;padding:10px 12px;background:#f5f7fb;border-radius:8px;font-size:13px;min-height:39px}
+.reggrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.reg{background:#f7f9fd;border:1px solid var(--line);border-radius:8px;padding:9px}.reg small{display:block;color:var(--muted);font-weight:650}.hex{font:700 16px ui-monospace,monospace;letter-spacing:.3px}
+.flags{display:flex;gap:7px;flex-wrap:wrap}.flag{border:1px solid var(--line);border-radius:7px;padding:6px 9px;font:12px ui-monospace,monospace}.flag.on{background:var(--accent2);border-color:#9db2ff;color:#2445b6;font-weight:800}
+.memtools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}.memtools input{width:105px}.tablewrap{max-height:330px;overflow:auto;border:1px solid var(--line);border-radius:8px}
+table{width:100%;border-collapse:collapse;font:13px ui-monospace,monospace;text-align:center}th,td{padding:7px 5px;border-bottom:1px solid var(--line)}th{position:sticky;top:0;background:#f5f7fb;color:var(--muted)}td:first-child{font-weight:700;background:#f8faff}.changed{background:#fff1bd;color:#815500;font-weight:800}
+.history{max-height:230px;overflow:auto}.hist{padding:8px 2px;border-bottom:1px solid var(--line);font-size:13px}.hist b{font-family:ui-monospace,monospace}.hist small{display:block;color:var(--muted)}
+.helpgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.helpitem{background:#f7f9fd;border-radius:8px;padding:9px;font-size:13px}.helpitem b{display:block}
+footer{text-align:center;color:var(--muted);font-size:13px;padding:20px}
+.full{grid-column:1/-1}.twocol{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:800px){.layout,.twocol{grid-template-columns:1fr}.full{grid-column:auto}.reggrid{grid-template-columns:repeat(2,1fr)}.helpgrid{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<h1>8086 Microprocessor Simulator</h1>
+<p>Interactive 16-bit assembly execution · Registers · Flags · Memory visualization</p>
+<div class="credit">Developed by Gururaj Surampalli</div>
+</div></header>
+<main class="wrap">
+<div class="layout">
+<section class="card">
+<h2>1. Assembly Program</h2>
+<div class="sub">Enter one instruction per line. Use ; for comments and labels for jumps.</div>
+<textarea id="code" spellcheck="false">MOV AX, 0005H
+MOV BX, 0003H
+MOV CX, 0000H
+ADD AX, BX
+MOV [0010H], AX
+INC BX
+SUB AX, BX
+MOV [0012H], AX
+HLT</textarea>
+<div class="controls">
+<button class="primary" id="load">Assemble / Load</button><button id="step">▶ Step</button><button id="run">▶▶ Run</button><button id="reset">↺ Reset</button>
+</div>
+<div class="status" id="status" role="status">Ready. Assemble the program to begin.</div>
+</section>
+<section class="card">
+<h2>2. CPU Registers (16-bit)</h2>
+<div class="reggrid" id="registers"></div>
+<div style="margin-top:13px"><div class="sub">Instruction Pointer (IP) · Next instruction index</div><div class="hex" id="ip">0000H</div></div>
+<hr style="border:0;border-top:1px solid var(--line);margin:15px 0">
+<h2>3. Flag Register</h2><div class="flags" id="flags"></div>
+<div class="sub" style="margin-top:9px">CF Carry · ZF Zero · SF Sign · OF Overflow · PF Parity · AF Auxiliary Carry</div>
+</section>
+<section class="card full">
+<div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap">
+<h2 style="margin-bottom:5px">4. Main Memory (256 bytes)</h2><span class="sub">Address range: 0000H–00FFH</span>
+</div>
+<div class="memtools"><label class="sub" for="memaddr">Go to address</label><input id="memaddr" value="0000H"><button id="goto">Go</button><button id="clear">Clear Memory</button><span class="sub">Yellow cells = recently modified</span></div>
+<div class="tablewrap"><table><thead><tr><th>Address</th><th>+0</th><th>+1</th><th>+2</th><th>+3</th><th>+4</th><th>+5</th><th>+6</th><th>+7</th></tr></thead><tbody id="memory"></tbody></table></div>
+</section>
+<section class="card">
+<h2>5. Execution History</h2><div class="sub">Most recently executed instructions appear first.</div><div class="history" id="history" style="margin-top:8px">No instructions executed yet.</div>
+</section>
+<section class="card">
+<h2>6. Supported Instructions</h2>
+<div class="helpgrid">
+<div class="helpitem"><b>MOV</b>Data transfer</div><div class="helpitem"><b>ADD / SUB</b>Arithmetic</div><div class="helpitem"><b>INC / DEC</b>Increment / decrement</div>
+<div class="helpitem"><b>AND / OR / XOR</b>Logical operations</div><div class="helpitem"><b>CMP</b>Compare operands</div><div class="helpitem"><b>PUSH / POP</b>Stack operations</div>
+<div class="helpitem"><b>JMP</b>Unconditional jump</div><div class="helpitem"><b>JZ / JNZ</b>Conditional jump</div><div class="helpitem"><b>HLT</b>Halt execution</div>
+</div>
+<div class="sub" style="margin-top:12px">Educational instruction subset. Not a complete Intel 8086 emulator. Direct memory operands use [0000H] through [00FFH].</div>
+</section>
+</div>
+</main>
+<footer>8086 Microprocessor Simulator · Developed by Gururaj Surampalli</footer>
+<script>
+(()=>{'use strict';
+const $=id=>document.getElementById(id), regNames=['AX','BX','CX','DX','SI','DI','BP','SP'],flagNames=['CF','ZF','SF','OF','PF','AF'];
+let R={},F={},M=new Uint8Array(256),program=[],labels={},ip=0,halted=false,history=[],changed=new Set(),viewStart=0;
+const hex=(n,w=4)=>((n>>>0).toString(16).toUpperCase().padStart(w,'0'))+'H';
+function resetState(){R={};regNames.forEach(n=>R[n]=0);R.SP=0xF0;F={CF:0,ZF:0,SF:0,OF:0,PF:0,AF:0};M=new Uint8Array(256);ip=0;halted=false;history=[];changed.clear()}
+function value(s){s=s.trim().toUpperCase();if(Object.hasOwn(R,s))return R[s];if(Object.hasOwn(labels,s))return labels[s];if(/^[0-9A-F]+H$/.test(s))return parseInt(s.slice(0,-1),16);if(/^0X[0-9A-F]+$/.test(s))return parseInt(s.slice(2),16);if(/^\d+$/.test(s))return Number(s);throw Error('Invalid operand: '+s)}
+function parseProgram(){const rows=$('code').value.split(/\r?\n/),p=[],labs={};rows.forEach((raw,i)=>{let s=raw.split(';')[0].trim().toUpperCase();if(!s)return;if(s.includes(':')){const k=s.indexOf(':');labs[s.slice(0,k).trim()]=p.length;s=s.slice(k+1).trim();if(!s)return}p.push({s,line:i+1})});p.forEach(x=>{const [op,arg='']=x.s.split(/\s+/,2);if(['JMP','JZ','JNZ'].includes(op)&&!(arg in labs))throw Error('Line '+x.line+': unknown label '+arg)});program=p;labels=labs}
+function operand(s){s=s.trim().toUpperCase();if(s.startsWith('[')&&s.endsWith(']')){const a=value(s.slice(1,-1));if(a>255)throw Error('Memory address must be 00H–FFH');return{mem:true,a}}if(Object.hasOwn(R,s))return{reg:s};return{imm:value(s)}}
+function get(o){return o.reg?R[o.reg]:o.mem?M[o.a]:o.imm}
+function put(o,v){v&=65535;if(o.reg)R[o.reg]=v;else if(o.mem){if(v>255)throw Error('Value exceeds one byte (FFH) for this memory cell');M[o.a]=v;changed.add(o.a)}else throw Error('Destination must be a register or memory location')}
+function updateFlags(v){v&=65535;F.ZF=v===0?1:0;F.SF=(v&0x8000)?1:0;F.PF=((v&255).toString(2).replace(/0/g,'').length%2===0)?1:0}
+function alu(op,a,b){let raw=op==='ADD'?a+b:a-b,v=raw&65535;F.CF=op==='ADD'?(raw>65535?1:0):(a<b?1:0);F.OF=op==='ADD'?((~(a^b)&(a^v)&0x8000)?1:0):(((a^b)&(a^v)&0x8000)?1:0);F.AF=((a&15)+(op==='ADD'?b:(~b+1)))>15?1:0;updateFlags(v);return v}
+function execute(){if(halted||ip>=program.length){halted=true;return}const ins=program[ip].s,line=program[ip].line,parts=ins.match(/^(\S+)\s*(.*)$/),op=parts[1],args=parts[2].split(',').map(s=>s.trim()).filter(Boolean),old=ip;let msg='';
+const need=n=>{if(args.length!==n)throw Error(op+' expects '+n+' operand(s)')};
+if(op==='HLT'){need(0);halted=true;msg='Processor halted'}
+else if(op==='MOV'){need(2);let d=operand(args[0]),s=operand(args[1]);if(d.mem&&s.mem)throw Error('Memory-to-memory MOV is not supported');put(d,get(s));msg='Data transferred'}
+else if(['ADD','SUB','CMP','AND','OR','XOR'].includes(op)){need(2);let d=operand(args[0]),s=operand(args[1]);if(!d.reg&&!d.mem)throw Error('Invalid destination');if(d.mem&&s.mem)throw Error('Memory-to-memory operation is not supported');let a=get(d),b=get(s),v;if(op==='ADD'||op==='SUB'||op==='CMP')v=alu(op,a,b);else{v=op==='AND'?(a&b):op==='OR'?(a|b):(a^b);F.CF=0;F.OF=0;F.AF=0;updateFlags(v)}if(op!=='CMP')put(d,v);msg=op+' result = '+hex(v)}
+else if(op==='INC'||op==='DEC'){need(1);let d=operand(args[0]),a=get(d),cf=F.CF,v=(a+(op==='INC'?1:-1))&65535;alu(op==='INC'?'ADD':'SUB',a,1);F.CF=cf;put(d,v);msg=op+' result = '+hex(v)}
+else if(op==='PUSH'){need(1);let s=operand(args[0]),v=get(s);R.SP=(R.SP-2)&65535;if(R.SP+1>=256)throw Error('Stack address outside simulated memory');M[R.SP]=v&255;M[R.SP+1]=(v>>8)&255;changed.add(R.SP);changed.add(R.SP+1);msg='Value pushed to stack'}
+else if(op==='POP'){need(1);let d=operand(args[0]);if(!d.reg)throw Error('POP destination must be a register');if(R.SP+1>=256)throw Error('Stack address outside simulated memory');put(d,M[R.SP]|(M[R.SP+1]<<8));R.SP=(R.SP+2)&65535;msg='Value popped from stack'}
+else if(['JMP','JZ','JNZ'].includes(op)){need(1);let target=value(args[0]),take=op==='JMP'||(op==='JZ'&&F.ZF)||(op==='JNZ'&&!F.ZF);if(take){if(target<0||target>=program.length)throw Error('Jump target outside program');ip=target-1;msg='Jump taken'}else msg='Jump not taken'}
+else throw Error('Unsupported instruction: '+op);
+if(!halted)ip++;history.unshift({line,ins,msg});if(history.length>20)history.pop();return old}
+function render(){ $('registers').innerHTML=regNames.map(n=>`<div class="reg"><small>${n}</small><span class="hex">${hex(R[n])}</span></div>`).join('');$('ip').textContent=hex(ip);$('flags').innerHTML=flagNames.map(n=>`<span class="flag ${F[n]?'on':''}">${n}: ${F[n]}</span>`).join('');let start=Math.floor(Math.max(0,Math.min(248,viewStart))/8)*8;$('memory').innerHTML=Array.from({length:16},(_,r)=>{let a=start+r*8;return `<tr><td>${hex(a)}</td>${Array.from({length:8},(_,c)=>{let x=a+c;return `<td class="${changed.has(x)?'changed':''}">${hex(M[x],2)}</td>`}).join('')}</tr>`}).join('');$('history').innerHTML=history.length?history.map(h=>`<div class="hist"><span class="sub">Line ${h.line}</span> · <b>${h.ins}</b><small>${h.msg}</small></div>`).join(''):'No instructions executed yet.';$('step').disabled=halted||!program.length;$('run').disabled=halted||!program.length}
+function status(s){$('status').textContent=s}
+function load(){try{parseProgram();resetState();render();status('Program loaded: '+program.length+' instruction(s). Press Step or Run.')}catch(e){status('Assembly error: '+e.message)}}
+$('load').onclick=load;
+$('step').onclick=()=>{try{execute();render();status(halted?'Execution halted.':'Executed one instruction. Next IP: '+hex(ip))}catch(e){halted=true;render();status('Execution error: '+e.message)}};
+$('run').onclick=()=>{try{let count=0;while(!halted&&ip<program.length&&count<1000){execute();count++}render();status(halted?'Execution halted. Instructions executed: '+count:count>=1000?'Safety limit reached (1000 instructions).':'Program completed.')}catch(e){halted=true;render();status('Execution error: '+e.message)}};
+$('reset').onclick=()=>{if(!program.length){load();return}resetState();render();status('CPU registers, flags and memory reset. Program is ready.')};
+$('goto').onclick=()=>{try{let a=value($('memaddr').value);if(a>255)throw Error('Address must be 00H–FFH');viewStart=Math.floor(a/8)*8;render()}catch(e){status(e.message)}};
+$('clear').onclick=()=>{M.fill(0);changed.clear();render();status('Memory cleared.')};
+load();
+})();
+</script>
+</body>
+</html>
